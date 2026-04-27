@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal Finance Tracker</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f8;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+h1 {
+    text-align: center;
+    color: #333;
+}
+
+.form-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+input, select, button {
+    padding: 10px;
+    font-size: 15px;
+}
+
+button {
+    background: #007bff;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #0056b3;
+}
+
+.summary {
+    display: flex;
+    justify-content: space-around;
+    margin: 20px 0;
+    flex-wrap: wrap;
+}
+
+.card {
+    background: #eef2f7;
+    padding: 15px;
+    margin: 5px;
+    border-radius: 8px;
+    min-width: 180px;
+    text-align: center;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 10px;
+    text-align: center;
+}
+
+th {
+    background: #007bff;
+    color: white;
+}
+
+.action-btn {
+    padding: 5px 10px;
+    margin: 2px;
+    font-size: 13px;
+}
+
+.delete {
+    background: red;
+}
+
+.edit {
+    background: green;
+}
+
+.search-box {
+    margin-top: 15px;
+}
+
+@media(max-width:600px){
+    .summary{
+        flex-direction: column;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>Personal Finance Tracker</h1>
+
+<div class="form-group">
+<input type="text" id="desc" placeholder="Description">
+<input type="number" id="amount" placeholder="Amount">
+<select id="type">
+<option value="Income">Income</option>
+<option value="Expense">Expense</option>
+</select>
+
+<select id="category">
+<option>Food</option>
+<option>Travel</option>
+<option>Bills</option>
+<option>Salary</option>
+<option>Shopping</option>
+<option>Other</option>
+</select>
+
+<button onclick="addTransaction()">Add</button>
+</div>
+
+<div class="search-box">
+<input type="text" id="search" placeholder="Search..." onkeyup="renderTable()">
+</div>
+
+<div class="summary">
+<div class="card">
+<h3>Total Income</h3>
+<p id="income">₹0</p>
+</div>
+
+<div class="card">
+<h3>Total Expense</h3>
+<p id="expense">₹0</p>
+</div>
+
+<div class="card">
+<h3>Balance</h3>
+<p id="balance">₹0</p>
+</div>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Description</th>
+<th>Amount</th>
+<th>Type</th>
+<th>Category</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody id="tableBody"></tbody>
+</table>
+
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("finance")) || [];
+let editIndex = -1;
+
+function saveData(){
+    localStorage.setItem("finance", JSON.stringify(data));
+}
+
+function addTransaction(){
+    let desc = document.getElementById("desc").value.trim();
+    let amount = document.getElementById("amount").value;
+    let type = document.getElementById("type").value;
+    let category = document.getElementById("category").value;
+
+    if(desc === "" || amount === ""){
+        alert("Please fill all fields");
+        return;
+    }
+
+    let obj = {
+        desc,
+        amount: Number(amount),
+        type,
+        category
+    };
+
+    if(editIndex === -1){
+        data.push(obj);
+    } else {
+        data[editIndex] = obj;
+        editIndex = -1;
+    }
+
+    saveData();
+    clearFields();
+    renderTable();
+}
+
+function renderTable(){
+    let body = document.getElementById("tableBody");
+    let search = document.getElementById("search").value.toLowerCase();
+
+    body.innerHTML = "";
+
+    let income = 0;
+    let expense = 0;
+
+    data.forEach((item,index)=>{
+
+        if(
+            item.desc.toLowerCase().includes(search) ||
+            item.category.toLowerCase().includes(search)
+        ){
+
+            let row = `
+            <tr>
+                <td>${item.desc}</td>
+                <td>₹${item.amount}</td>
+                <td>${item.type}</td>
+                <td>${item.category}</td>
+                <td>
+                    <button class="action-btn edit" onclick="editItem(${index})">Edit</button>
+                    <button class="action-btn delete" onclick="deleteItem(${index})">Delete</button>
+                </td>
+            </tr>
+            `;
+            body.innerHTML += row;
+        }
+
+        if(item.type === "Income") income += item.amount;
+        else expense += item.amount;
+    });
+
+    document.getElementById("income").innerText = "₹" + income;
+    document.getElementById("expense").innerText = "₹" + expense;
+    document.getElementById("balance").innerText = "₹" + (income-expense);
+}
+
+function deleteItem(index){
+    data.splice(index,1);
+    saveData();
+    renderTable();
+}
+
+function editItem(index){
+    let item = data[index];
+
+    document.getElementById("desc").value = item.desc;
+    document.getElementById("amount").value = item.amount;
+    document.getElementById("type").value = item.type;
+    document.getElementById("category").value = item.category;
+
+    editIndex = index;
+}
+
+function clearFields(){
+    document.getElementById("desc").value = "";
+    document.getElementById("amount").value = "";
+}
+
+renderTable();
+</script>
+
+</body>
+</html>
